@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Blue Lens: Black Hat Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0D14;
+    --card:#131822;
+    --card2:#1A2130;
+    --line: rgba(255,255,255,0.08);
+    --lime:#C6FF3C;
+    --lime-dim: rgba(198,255,60,0.13);
+    --blue:#6C6BFF;
+    --blue-dim: rgba(108,107,255,0.16);
+    --pink:#FF5C8A;
+    --gold:#FFC857;
+    --text:#F4F6F9;
+    --muted:#8B93A7;
+    --muted2:#5A6070;
+    --green:#3DDC97;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; overscroll-behavior:none; }
+  h1,h2,h3,.mono{ font-family:'Montserrat',sans-serif; }
+  .num{ font-family:'Space Mono',monospace; }
+  ::-webkit-scrollbar{ display:none; }
+
+  #app{ max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; position:relative; padding-bottom:82px; }
+
+  /* ---------- Header ---------- */
+  header{
+    padding:24px 20px 18px;
+    background:
+      radial-gradient(circle at 10% -10%, rgba(198,255,60,0.14), transparent 50%),
+      radial-gradient(circle at 100% 0%, rgba(108,107,255,0.18), transparent 45%),
+      var(--bg);
+    border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .brand-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:18px; }
+  .brand-mark{ display:flex; align-items:center; gap:10px; }
+  .brand-icon{
+    width:36px; height:36px; border-radius:11px;
+    background:linear-gradient(135deg, var(--lime), var(--blue));
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; flex-shrink:0;
+    box-shadow:0 4px 16px rgba(198,255,60,0.25);
+  }
+  .brand-title{ font-size:19px; font-weight:800; letter-spacing:-0.01em; line-height:1.15; }
+  .brand-sub{ font-size:11.5px; color:var(--muted); margin-top:1px; font-weight:500; }
+  .countdown{
+    font-family:'Space Mono',monospace;
+    font-size:10.5px; font-weight:700;
+    color:var(--lime);
+    background:var(--lime-dim);
+    border:1px solid rgba(198,255,60,0.28);
+    padding:6px 11px;
+    border-radius:9px;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .progress-row{ display:flex; align-items:center; gap:16px; }
+  .ring-wrap{ position:relative; width:60px; height:60px; flex-shrink:0; }
+  .ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:rgba(255,255,255,0.07); stroke-width:6; }
+  .ring-fg{ fill:none; stroke:url(#ringGrad); stroke-width:6; stroke-linecap:round; transition:stroke-dashoffset 0.5s ease; }
+  .ring-txt{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-weight:700; font-size:14px; }
+  .progress-label{ font-size:12.5px; color:var(--muted); line-height:1.45; }
+  .progress-label b{ color:var(--text); font-weight:700; }
+
+  /* ---------- Nav ---------- */
+  main{ flex:1; padding:18px 16px 12px; }
+  .view{ display:none; }
+  .view.active{ display:block; animation:fadein 0.25s ease; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  .section-note{ font-size:12px; color:var(--muted2); margin:0 0 16px; line-height:1.55; }
+
+  nav{
+    position:fixed; bottom:0; left:0; right:0;
+    max-width:480px; margin:0 auto;
+    background:rgba(10,13,20,0.92);
+    backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    display:flex;
+    padding:9px 6px calc(9px + env(safe-area-inset-bottom));
+    z-index:20;
+  }
+  .nav-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:none; color:var(--muted); font-family:'Montserrat',sans-serif;
+    font-size:10.5px; font-weight:600; padding:6px 2px; cursor:pointer; border-radius:12px;
+  }
+  .nav-btn.active{ color:var(--lime); }
+  .nav-btn .ic{ font-size:19px; line-height:1; }
+
+  /* ---------- Entity Cards (Clients + Events) ---------- */
+  .entity-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:20px;
+    margin-bottom:16px;
+    overflow:hidden;
+    box-shadow:0 1px 0 rgba(255,255,255,0.02) inset;
+  }
+  .entity-head{
+    padding:18px 18px 14px;
+    cursor:pointer;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  .entity-head-left{ display:flex; gap:12px; align-items:flex-start; min-width:0; }
+  .entity-dot{
+    width:11px; height:11px; border-radius:50%; flex-shrink:0; margin-top:6px;
+    box-shadow:0 0 10px currentColor;
+  }
+  .entity-name{ font-size:16.5px; font-weight:700; line-height:1.25; }
+  .entity-loc{ font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); margin-top:3px; }
+  .entity-tag{
+    display:inline-block; font-family:'Montserrat',sans-serif; font-size:9.5px; font-weight:700;
+    letter-spacing:0.03em; padding:3px 8px; border-radius:100px; margin-top:7px;
+  }
+  .tag-backup{ background:rgba(255,255,255,0.06); color:var(--muted2); }
+  .tag-ours{ background:var(--blue-dim); color:#B3B2FF; }
+  .entity-progress{
+    font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); flex-shrink:0; text-align:right;
+    padding-top:2px;
+  }
+  .entity-body{ padding:0 18px 18px; border-top:1px solid var(--line); }
+  .entity-body.collapsed{ display:none; }
+
+  .sub-heading{
+    font-family:'Montserrat',sans-serif; font-size:10.5px; font-weight:700; letter-spacing:0.06em;
+    text-transform:uppercase; color:var(--muted2); margin:16px 0 8px;
+  }
+  .sub-heading:first-child{ margin-top:16px; }
+
+  .people-list{ display:flex; flex-wrap:wrap; gap:6px; }
+  .people-chip{
+    font-size:11.5px; color:var(--text); background:rgba(255,255,255,0.05);
+    border:1px solid var(--line); padding:5px 10px; border-radius:100px;
+  }
+  .dates-list{ display:flex; flex-direction:column; gap:5px; }
+  .date-row{ font-size:12.5px; color:var(--muted); display:flex; gap:7px; align-items:baseline; }
+  .date-row .dot{ width:4px; height:4px; border-radius:50%; background:var(--lime); flex-shrink:0; margin-top:5px; }
+
+  .item-row{
+    display:flex; align-items:flex-start; gap:11px;
+    padding:12px 0;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+  }
+  .item-row:last-child{ border-bottom:none; }
+  .chk{
+    width:22px; height:22px; border-radius:7px;
+    border:1.5px solid var(--muted2);
+    flex-shrink:0; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    margin-top:1px;
+    transition:all 0.2s ease;
+  }
+  .chk.on{ background:var(--lime); border-color:var(--lime); box-shadow:0 0 12px rgba(198,255,60,0.45); }
+  .chk svg{ width:13px; height:13px; opacity:0; transition:opacity 0.15s ease; }
+  .chk.on svg{ opacity:1; }
+  .item-text-wrap{ flex:1; min-width:0; }
+  .item-text{ font-size:13.5px; line-height:1.42; }
+  .item-text.done{ color:var(--muted2); text-decoration:line-through; }
+  .item-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .tag{ font-family:'Space Mono',monospace; font-size:9.5px; padding:2px 7px; border-radius:100px; font-weight:700; }
+  .tag.high{ background:rgba(255,92,138,0.14); color:var(--pink); }
+  .tag.medium{ background:rgba(255,200,87,0.14); color:var(--gold); }
+  .tag.low{ background:rgba(255,255,255,0.07); color:var(--muted); }
+  .tag.confirm{ background:rgba(108,107,255,0.14); color:#A6A5FF; }
+  .tag.day{ background:rgba(255,255,255,0.06); color:var(--muted); }
+
+  .daypills{ display:flex; gap:6px; margin-top:8px; }
+  .daypill{
+    font-family:'Space Mono',monospace; font-size:10px; font-weight:700;
+    padding:5px 9px; border-radius:8px;
+    background:rgba(255,255,255,0.05); color:var(--muted);
+    border:1px solid rgba(255,255,255,0.08);
+    cursor:pointer;
+  }
+  .daypill.on{ background:var(--lime); color:#0A0D14; border-color:var(--lime); }
+
+  textarea.notes{
+    width:100%; min-height:64px; margin-top:4px;
+    background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    color:var(--text); font-family:'Inter',sans-serif; font-size:13px; padding:11px 12px;
+    resize:vertical;
+  }
+  textarea.notes::placeholder{ color:var(--muted2); }
+
+  .rating-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .rating-chip{
+    font-size:20px; padding:8px 12px; border-radius:14px;
+    background:rgba(255,255,255,0.04); border:1.5px solid var(--line);
+    cursor:pointer; display:flex; align-items:center; gap:6px;
+    transition:all 0.15s ease;
+  }
+  .rating-chip .lbl{ font-family:'Montserrat',sans-serif; font-size:10.5px; font-weight:700; color:var(--muted); }
+  .rating-chip.on{ background:var(--lime-dim); border-color:rgba(198,255,60,0.5); transform:scale(1.04); }
+  .rating-chip.on .lbl{ color:var(--lime); }
+
+  /* ---------- Booths ---------- */
+  .booth-row{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px 16px; margin-bottom:10px;
+  }
+  .booth-top{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; }
+  .booth-name{ font-size:14px; font-weight:700; }
+  .booth-num{ font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); flex-shrink:0; }
+  .booth-toggles{ display:flex; gap:8px; }
+  .btoggle{
+    flex:1; text-align:center; font-size:11px; padding:9px 6px; border-radius:10px;
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+    color:var(--muted); cursor:pointer; font-weight:600;
+  }
+  .btoggle.on{ background:var(--lime-dim); border-color:rgba(198,255,60,0.4); color:var(--lime); }
+  .add-booth-form{ display:flex; gap:8px; margin-bottom:14px; }
+  .add-booth-form input{
+    flex:1; background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    padding:11px 12px; color:var(--text); font-size:13.5px; font-family:'Inter',sans-serif;
+  }
+  .add-btn{
+    background:var(--lime); color:#0A0D14; border:none; border-radius:12px;
+    padding:11px 18px; font-weight:700; font-size:13.5px; cursor:pointer; font-family:'Montserrat',sans-serif;
+  }
+  .booth-filter{
+    display:flex; gap:8px; margin-bottom:14px; overflow-x:auto; padding-bottom:2px;
+  }
+  .filter-chip{
+    font-family:'Montserrat',sans-serif; font-size:11.5px; font-weight:600;
+    padding:7px 13px; border-radius:100px; white-space:nowrap; cursor:pointer;
+    background:rgba(255,255,255,0.04); color:var(--muted); border:1px solid var(--line);
+  }
+  .filter-chip.active{ background:var(--lime); color:#0A0D14; border-color:var(--lime); }
+  .booth-loc{ font-size:11.5px; color:var(--muted); margin-bottom:10px; }
+  .booth-more-toggle{
+    font-family:'Montserrat',sans-serif; font-size:11px; font-weight:700;
+    color:var(--lime); margin-top:12px; cursor:pointer; display:inline-block;
+  }
+  .booth-extra{ margin-top:12px; }
+  .booth-extra .rating-row{ margin-bottom:10px; }
+  .booth-extra .rating-chip{ font-size:16px; padding:6px 9px; border-radius:11px; }
+  .booth-extra .rating-chip .lbl{ font-size:9.5px; }
+  .booth-extra textarea.notes{ min-height:52px; font-size:12.5px; }
+
+  .copy-toast{
+    position:fixed; bottom:92px; left:50%; transform:translateX(-50%);
+    background:var(--lime); color:#0A0D14; font-weight:700; font-size:12.5px;
+    padding:9px 16px; border-radius:100px; display:none; z-index:30;
+    font-family:'Montserrat',sans-serif;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="brand-row">
+      <div class="brand-mark">
+        <div class="brand-icon">📸</div>
+        <div>
+          <div class="brand-title">Blue Lens</div>
+          <div class="brand-sub">Black Hat Edition · Point, shoot, check it off.</div>
+        </div>
+      </div>
+      <div class="countdown" id="countdown">—</div>
+    </div>
+    <div class="progress-row">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 60 60">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#C6FF3C"/>
+              <stop offset="100%" stop-color="#6C6BFF"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="30" cy="30" r="26"/>
+          <circle class="ring-fg" id="ringFg" cx="30" cy="30" r="26" stroke-dasharray="163" stroke-dashoffset="163"/>
+        </svg>
+        <div class="ring-txt" id="ringTxt">0%</div>
+      </div>
+      <div class="progress-label"><b id="doneCount">0</b> of <b id="totalCount">0</b> shots logged · tap as you go</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- CLIENTS VIEW -->
+    <div class="view active" id="view-clients">
+      <p class="section-note">Our accounts, in order — everyone with a name attached. Tap a card to expand it.</p>
+      <div id="clientCards"></div>
+    </div>
+
+    <!-- EVENTS VIEW -->
+    <div class="view" id="view-events">
+      <p class="section-note">Our own moments and the parties worth catching — Blue Seedling's, client suites, and the Women Leaders in Cyber event.</p>
+      <div id="eventCards"></div>
+    </div>
+
+    <!-- BOOTHS VIEW -->
+    <div class="view" id="view-booths">
+      <p class="section-note">Every other booth on the floor. Seeded from the official Black Hat USA 2026 exhibitor directory — add more as you walk.</p>
+      <div class="add-booth-form">
+        <input type="text" id="newBoothName" placeholder="Booth name">
+        <input type="text" id="newBoothNum" placeholder="#" style="max-width:60px;">
+        <button class="add-btn" onclick="addBooth()">+</button>
+      </div>
+      <div class="booth-filter" id="boothFilter"></div>
+      <div id="boothList"></div>
+    </div>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" data-view="clients" onclick="switchView('clients')">
+      <span class="ic">👥</span>
+      Clients
+    </button>
+    <button class="nav-btn" data-view="events" onclick="switchView('events')">
+      <span class="ic">🎉</span>
+      Events
+    </button>
+    <button class="nav-btn" data-view="booths" onclick="switchView('booths')">
+      <span class="ic">🏢</span>
+      Booths
+    </button>
+  </nav>
+
+  <div class="copy-toast" id="toast">Saved ✓</div>
+</div>
+
+<script>
+/* ========== DATA ========== */
+
+const DAILY_TEMPLATE = [
+  { text:"Booth \"ready\" shot before doors open", priority:"high" },
+  { text:"Mid-day booth shot with foot traffic/engagement", priority:"high" },
+  { text:"Candid team shots (badge + booth # visible)", priority:"medium" },
+  { text:"Swag / activation close-ups", priority:"medium" },
+  { text:"End-of-day wrap / team huddle shot", priority:"low" }
+];
+const DAILY_DAYS = ["Tue 8/4","Wed 8/5","Thu 8/6"];
+
+const RATINGS = [
+  { key:"wow", emoji:"😍", label:"Wow" },
+  { key:"fire", emoji:"🔥", label:"Fire" },
+  { key:"solid", emoji:"👍", label:"Solid" },
+  { key:"meh", emoji:"😐", label:"Meh" },
+  { key:"skip", emoji:"🙈", label:"Skip" }
+];
+
+const CLIENTS = [
+  {
+    id:"stairwell", name:"Stairwell", color:"#C6FF3C",
+    loc:"Booth #5006 · Expo Floor",
+    dates:["Expo floor: Tue 8/4 – Thu 8/6", "Coffee & Donuts: Wed 8/5 AM"],
+    people:["Emmy + team", "Erez (cross-support)", "Cielo — lead"],
+    items:[
+      { id:"sw-d1", text:"Booth \"ready\" shot before doors open", priority:"high", day:"Any day" },
+      { id:"sw-d2", text:"Mid-day booth shot with foot traffic/engagement", priority:"high", day:"Any day" },
+      { id:"sw-d3", text:"Candid team shots (badge + booth # visible)", priority:"medium", day:"Any day" },
+      { id:"sw-d4", text:"Swag / activation close-ups", priority:"medium", day:"Any day" },
+      { id:"sw-d5", text:"End-of-day wrap / team huddle shot", priority:"low", day:"Any day" },
+      { id:"sw-2", text:"Coffee & Donuts activation", priority:"medium", day:"Wed 8/5 AM" },
+      { id:"sw-3", text:"👤 Photo of Erez, Cielo, Emmy and team", priority:"high", confirm:true, day:"TBD" }
+    ]
+  },
+  {
+    id:"beacon", name:"Beacon", color:"#FFC857",
+    loc:"Booth #5807 · Expo Floor",
+    dates:["Expo floor: Tue 8/4 – Thu 8/6"],
+    people:["Team — names TBD", "Tim (cross-support)"],
+    items:[
+      { id:"bc-d1", text:"Booth \"ready\" shot before doors open", priority:"high", day:"Any day" },
+      { id:"bc-d2", text:"Mid-day booth shot with foot traffic/engagement", priority:"high", day:"Any day" },
+      { id:"bc-d3", text:"Candid team shots (badge + booth # visible)", priority:"medium", day:"Any day" },
+      { id:"bc-d4", text:"Swag / activation close-ups", priority:"medium", day:"Any day" },
+      { id:"bc-d5", text:"End-of-day wrap / team huddle shot", priority:"low", day:"Any day" },
+      { id:"bc-2", text:"Wagyu & whiskey tasting", priority:"medium", confirm:true, day:"TBD" },
+      { id:"bc-3", text:"👤 Beacon key personnel + Tim (names needed)", priority:"medium", confirm:true, day:"TBD" }
+    ]
+  },
+  {
+    id:"novee", name:"Novee", color:"#6C6BFF", tag:"backup",
+    loc:"Booth #5325 · Expo Floor",
+    dates:["Mon 8/3 – Fri 8/7"],
+    people:["Ido, Patrick + team", "Peter — lead photographer", "Mili — backup", "Netta — attends"],
+    items:[
+      { id:"nv-1", text:"Booth activations in progress", priority:"high", backup:true, day:"Mon 8/3 – Wed 8/5" },
+      { id:"nv-2", text:"Meeting Suite coverage", priority:"medium", backup:true, day:"Mon 8/3 – Fri 8/7" },
+      { id:"nv-3", text:"Sphere suite coverage", priority:"medium", backup:true, confirm:true, day:"TBD" },
+      { id:"nv-4", text:"👤 Photo of Netta with Ido and team", priority:"high", day:"Mon 8/3 – Thu 8/6" }
+    ]
+  },
+  {
+    id:"apiiro", name:"Apiiro", color:"#FF5C8A",
+    loc:"Meeting Suite", daily:false,
+    dates:["Sun 8/2 – Thu 8/6", "Healthcare Summit: Tue 8/4, 11am start"],
+    people:["Idan + team", "Tim — attends"],
+    items:[
+      { id:"ap-1", text:"Meeting Suite coverage", priority:"medium", day:"Sun 8/2 – Thu 8/6" },
+      { id:"ap-2", text:"Healthcare Summit — booth + speaking session", priority:"high", confirm:true, day:"Tue 8/4, 11am (access TBD)" },
+      { id:"ap-3", text:"Greylock investor event", priority:"medium", confirm:true, day:"TBD (access?)" },
+      { id:"ap-4", text:"👤 Photo of Tim with Idan and team", priority:"high", day:"Sun 8/2 – Thu 8/6" }
+    ]
+  },
+  {
+    id:"dash", name:"Dash", color:"#3DDC97",
+    loc:"Meeting Suite", daily:false,
+    dates:["Dates TBD — blank in enablement deck"],
+    people:["Maor + team", "Tim — attends"],
+    items:[
+      { id:"da-1", text:"Meeting Suite coverage", priority:"medium", confirm:true, day:"Dates TBD" },
+      { id:"da-2", text:"CISO Summit", priority:"medium", confirm:true, day:"TBD" },
+      { id:"da-3", text:"👤 Photo of Tim with Maor and team", priority:"medium", confirm:true, day:"TBD" }
+    ]
+  },
+  {
+    id:"lavalabs", name:"Lava Labs", color:"#8B93A7",
+    loc:"No formal presence", daily:false,
+    dates:[],
+    people:["Two stealth founders — unnamed"],
+    items:[
+      { id:"lv-1", text:"Casual founder shots if you cross paths", priority:"low", confirm:true, day:"TBD" },
+      { id:"lv-2", text:"👤 Lava Labs founders (names needed)", priority:"low", confirm:true, day:"TBD" }
+    ]
+  }
+];
+
+const EVENTS = [
+  {
+    id:"bsanniv", name:"Blue Seedling — 10th Anniversary", color:"#C6FF3C", tag:"ours",
+    loc:"Linq Promenade", when:"Mon 8/3, 6:30–9:30pm",
+    people:["Whole team"],
+    items:[
+      { id:"bs-1", text:"Arrival / setup shots", priority:"medium", day:"6:30pm" },
+      { id:"bs-2", text:"Magic show (Mat Franco) — performance + reactions", priority:"high", day:"Evening" },
+      { id:"bs-3", text:"Candid group shots throughout the night", priority:"medium", day:"Evening" },
+      { id:"bs-4", text:"Full team group photo (pick one moment)", priority:"high", day:"Evening" },
+      { id:"bs-5", text:"\"10 years\" milestone framing shot", priority:"low", confirm:true, day:"If signage supports it" }
+    ]
+  },
+  {
+    id:"womencyber", name:"Women Leaders in Cyber (Israel)", color:"#6C6BFF", tag:"ours",
+    loc:"Venue TBD — our Luma event", when:"Date/time TBD",
+    people:["Speakers + attendees"],
+    items:[
+      { id:"wc-1", text:"Event signage / step-and-repeat shot", priority:"medium", confirm:true, day:"TBD" },
+      { id:"wc-2", text:"Candid networking shots", priority:"medium", confirm:true, day:"TBD" },
+      { id:"wc-3", text:"Speaker / panel shot", priority:"high", confirm:true, day:"TBD" },
+      { id:"wc-4", text:"Group photo of attendees", priority:"high", confirm:true, day:"TBD" }
+    ]
+  },
+  {
+    id:"beaconwhiskey", name:"Beacon — Wagyu & Whiskey Tasting", color:"#FFC857",
+    loc:"Beacon booth", when:"Date/time TBD",
+    people:[],
+    items:[ { id:"bw-1", text:"Tasting event coverage", priority:"medium", confirm:true, day:"TBD" } ]
+  }
+];
+
+// Official Black Hat USA 2026 exhibitor directory (blackhat.com/us-26). Booth clients excluded (see Clients tab).
+const BOOTH_SEED = [
+  { name:"Cisco", num:"2633", tier:"Titanium" },
+  { name:"Qualys", num:"2333", tier:"Titanium" },
+  { name:"ReliaQuest", num:"2139", tier:"Titanium" },
+  { name:"Safe Security", num:"4422", tier:"Titanium" },
+  { name:"SentinelOne", num:"2933", tier:"Titanium" },
+  { name:"ServiceNow", num:"1833", tier:"Titanium" },
+  { name:"ThreatLocker", num:"3333", tier:"Titanium" },
+
+  { name:"7AI", num:"1839", tier:"Diamond" },
+  { name:"Cymulate", num:"1639", tier:"Diamond" },
+  { name:"Exaforce", num:"4144", tier:"Diamond" },
+  { name:"Fortra", num:"2939", tier:"Diamond" },
+  { name:"KnowBe4", num:"2439", tier:"Diamond" },
+  { name:"MIND", num:"4527", tier:"Diamond" },
+  { name:"Oak", num:"4203", tier:"Diamond" },
+  { name:"Primary", num:"4215", tier:"Diamond" },
+  { name:"Prophet Security", num:"4140", tier:"Diamond" },
+  { name:"Sophos", num:"3239", tier:"Diamond" },
+  { name:"Tenable", num:"2639", tier:"Diamond" },
+  { name:"TrendAI", num:"3439", tier:"Diamond" },
+  { name:"Vectra AI", num:"4534", tier:"Diamond" },
+
+  { name:"AWS", num:"1648", tier:"Platinum Plus" },
+  { name:"Axonius", num:"2648", tier:"Platinum Plus" },
+  { name:"Blink Ops", num:"3252", tier:"Platinum Plus" },
+  { name:"Dispel", num:"2652", tier:"Platinum Plus" },
+  { name:"Dropzone AI", num:"3740", tier:"Platinum Plus" },
+  { name:"Elastic", num:"3444", tier:"Platinum Plus" },
+  { name:"Fortinet", num:"2644", tier:"Platinum Plus" },
+  { name:"Google Cloud", num:"2152", tier:"Platinum Plus" },
+  { name:"ManageEngine", num:"2944", tier:"Platinum Plus" },
+  { name:"Microsoft", num:"2144", tier:"Platinum Plus" },
+  { name:"Pentera", num:"1652", tier:"Platinum Plus" },
+  { name:"Reco", num:"1644", tier:"Platinum Plus" },
+  { name:"Sublime Security", num:"2952", tier:"Platinum Plus" },
+  { name:"Varonis", num:"2948", tier:"Platinum Plus" },
+  { name:"Vega Security", num:"3452", tier:"Platinum Plus" },
+  { name:"Wiz", num:"2148", tier:"Platinum Plus" },
+  { name:"XBOW", num:"3448", tier:"Platinum Plus" },
+  { name:"Zero Networks", num:"1852", tier:"Platinum Plus" },
+  { name:"ZeroFox", num:"2452", tier:"Platinum Plus" },
+
+  { name:"1Password", num:"4735", tier:"Platinum" },
+  { name:"A Security", num:"4148", tier:"Platinum" },
+  { name:"AttackIQ", num:"1957", tier:"Platinum" },
+  { name:"Broadcom", num:"4727", tier:"Platinum" },
+  { name:"Claroty", num:"2757", tier:"Platinum" },
+  { name:"Cloudflare", num:"3157", tier:"Platinum" },
+  { name:"Clover Security", num:"4731", tier:"Platinum" },
+  { name:"Cohesity", num:"4543", tier:"Platinum" },
+  { name:"Corelight", num:"3940", tier:"Platinum" },
+  { name:"Cranium", num:"1357", tier:"Platinum" },
+  { name:"CISA", num:"4513", tier:"Platinum" },
+  { name:"Cyera", num:"4152", tier:"Platinum" },
+  { name:"Dataminr", num:"1848", tier:"Platinum" },
+  { name:"DNSFilter", num:"3948", tier:"Platinum" },
+  { name:"Gambit", num:"4931", tier:"Platinum" },
+  { name:"HAProxy", num:"4208", tier:"Platinum" },
+  { name:"Huntress", num:"1845", tier:"Platinum" },
+  { name:"Illumio", num:"4743", tier:"Platinum" },
+  { name:"Infoblox", num:"2357", tier:"Platinum" },
+  { name:"Island", num:"3952", tier:"Platinum" },
+  { name:"Kai", num:"3245", tier:"Platinum" },
+  { name:"Keeper Security", num:"2157", tier:"Platinum" },
+  { name:"Kindo", num:"3757", tier:"Platinum" },
+  { name:"Mimecast", num:"3248", tier:"Platinum" },
+  { name:"Minimus", num:"3748", tier:"Platinum" },
+  { name:"NETSCOUT", num:"4923", tier:"Platinum" },
+  { name:"Nullify", num:"1557", tier:"Platinum" },
+  { name:"Onyx Security", num:"4939", tier:"Platinum" },
+  { name:"OPSWAT", num:"2957", tier:"Platinum" },
+  { name:"Optiv", num:"2448", tier:"Platinum" },
+  { name:"Picus Security", num:"4539", tier:"Platinum" },
+  { name:"Push Security", num:"4723", tier:"Platinum" },
+  { name:"Rapid7", num:"2445", tier:"Platinum" },
+  { name:"Recorded Future", num:"4517", tier:"Platinum" },
+  { name:"Rubrik", num:"3557", tier:"Platinum" },
+  { name:"Semgrep", num:"4943", tier:"Platinum" },
+  { name:"Semperis", num:"3357", tier:"Platinum" },
+  { name:"Snyk", num:"3752", tier:"Platinum" },
+  { name:"SpyCloud", num:"4739", tier:"Platinum" },
+  { name:"Tines", num:"1757", tier:"Platinum" },
+  { name:"Torq", num:"4935", tier:"Platinum" },
+  { name:"Veracode", num:"4927", tier:"Platinum" },
+  { name:"Zscaler", num:"2557", tier:"Platinum" },
+
+  { name:"Adaptive Security", num:"2564", tier:"Gold" },
+  { name:"Air Security", num:"5350", tier:"Gold" },
+  { name:"Akamai", num:"—", tier:"Gold" },
+  { name:"Appdome", num:"4750", tier:"Gold" },
+  { name:"Arctic Wolf", num:"1564", tier:"Gold" },
+  { name:"AT&T Business", num:"5129", tier:"Gold" },
+  { name:"AvePoint", num:"3761", tier:"Gold" },
+  { name:"BeyondTrust", num:"4720", tier:"Gold" },
+  { name:"Bitdefender", num:"5135", tier:"Gold" },
+  { name:"Black Duck", num:"4547", tier:"Gold" },
+  { name:"Black Kite", num:"2961", tier:"Gold" },
+  { name:"Booz Allen Hamilton", num:"2361", tier:"Gold" },
+  { name:"Cato Networks", num:"5120", tier:"Gold" },
+  { name:"CDW", num:"4950", tier:"Gold" },
+  { name:"Chainguard", num:"1964", tier:"Gold" },
+  { name:"Check Point", num:"5329", tier:"Gold" },
+  { name:"Checkmarx", num:"4553", tier:"Gold" },
+  { name:"Concentric AI", num:"4920", tier:"Gold" },
+  { name:"Critical Start", num:"5126", tier:"Gold" },
+  { name:"D3 Security", num:"1761", tier:"Gold" },
+  { name:"Darktrace", num:"5123", tier:"Gold" },
+  { name:"Datadog", num:"1961", tier:"Gold" },
+  { name:"DataDome", num:"4157", tier:"Gold" },
+  { name:"depthfirst", num:"4550", tier:"Gold" },
+  { name:"Dragos", num:"4508", tier:"Gold" },
+  { name:"ESET", num:"4917", tier:"Gold" },
+  { name:"F5", num:"4505", tier:"Gold" },
+  { name:"Files.com", num:"5320", tier:"Gold" },
+  { name:"Frame Security", num:"1361", tier:"Gold" },
+  { name:"HackerOne", num:"4747", tier:"Gold" },
+  { name:"Harness", num:"2161", tier:"Gold" },
+  { name:"Horizon3.ai", num:"4537", tier:"Gold" },
+  { name:"iboss", num:"3957", tier:"Gold" },
+  { name:"Iru", num:"2764", tier:"Gold" },
+  { name:"Jamf", num:"3161", tier:"Gold" },
+  { name:"JetStream", num:"4705", tier:"Gold" },
+  { name:"Keyfactor", num:"5144", tier:"Gold" },
+  { name:"Legion Security", num:"5150", tier:"Gold" },
+  { name:"Mate Security", num:"4717", tier:"Gold" },
+  { name:"N-able", num:"3364", tier:"Gold" },
+  { name:"Netskope", num:"4753", tier:"Gold" },
+  { name:"NewCore", num:"7508", tier:"Gold" },
+  { name:"Noma Security", num:"3164", tier:"Gold" },
+  { name:"Oligo Security", num:"2163", tier:"Gold" },
+  { name:"Panther", num:"2167", tier:"Gold" },
+  { name:"Pi Security", num:"3561", tier:"Gold" },
+  { name:"Radware", num:"5138", tier:"Gold" },
+  { name:"Red Hat", num:"3361", tier:"Gold" },
+  { name:"SafeBreach", num:"1364", tier:"Gold" },
+  { name:"Saviynt", num:"4714", tier:"Gold" },
+  { name:"Sonatype", num:"5132", tier:"Gold" },
+  { name:"Straiker", num:"2964", tier:"Gold" },
+  { name:"Surf AI", num:"4711", tier:"Gold" },
+  { name:"Sysdig", num:"5141", tier:"Gold" },
+  { name:"Tenzai", num:"1561", tier:"Gold" },
+  { name:"Terra Security", num:"4947", tier:"Gold" },
+  { name:"Upwind", num:"1764", tier:"Gold" },
+  { name:"Vanta", num:"5326", tier:"Gold" },
+  { name:"Venice", num:"2364", tier:"Gold" },
+  { name:"XM Cyber", num:"5147", tier:"Gold" },
+  { name:"Zimperium", num:"2761", tier:"Gold" },
+
+  { name:"Cyberhaven", num:"2467", tier:"Silver +" },
+  { name:"IONIX", num:"4914", tier:"Silver +" },
+  { name:"Lockheed Martin", num:"2567", tier:"Silver +" },
+  { name:"ORION Security", num:"7708", tier:"Silver +" },
+  { name:"Sweet Security", num:"5721", tier:"Silver +" },
+  { name:"Veeam Software", num:"4911", tier:"Silver +" },
+  { name:"Zenity", num:"5521", tier:"Silver +" },
+  { name:"360 Privacy", num:"2067", tier:"Silver +" },
+  { name:"Above Security", num:"5332", tier:"Silver +" },
+  { name:"Absolute Security", num:"5526", tier:"Silver +" },
+  { name:"Aikido Security", num:"5720", tier:"Silver +" },
+  { name:"Airia", num:"4511", tier:"Silver +" },
+  { name:"Airlock Digital", num:"5729", tier:"Silver +" },
+  { name:"AirMDR", num:"3067", tier:"Silver +" },
+  { name:"Anvilogic", num:"5724", tier:"Silver +" },
+  { name:"Apono", num:"3467", tier:"Silver +" },
+  { name:"Astelia", num:"5717", tier:"Silver +" },
+  { name:"Beazley Security", num:"2667", tier:"Silver +" },
+  { name:"Bold Security", num:"2970", tier:"Silver +" },
+  { name:"Bugcrowd", num:"5532", tier:"Silver +" },
+  { name:"Cellebrite", num:"4709", tier:"Silver +" },
+  { name:"Censys", num:"5336", tier:"Silver +" },
+  { name:"Cogent Security", num:"5536", tier:"Silver +" },
+  { name:"Cribl", num:"5527", tier:"Silver +" },
+  { name:"Delinea", num:"2367", tier:"Silver +" },
+  { name:"Doppel", num:"3367", tier:"Silver +" },
+  { name:"Drata", num:"5335", tier:"Silver +" },
+  { name:"Echo", num:"5718", tier:"Silver +" },
+  { name:"Ent", num:"5341", tier:"Silver +" },
+  { name:"eSentire", num:"5736", tier:"Silver +" },
+  { name:"ExtraHop", num:"5512", tier:"Silver +" },
+  { name:"Filigran", num:"5730", tier:"Silver +" },
+  { name:"FireMon", num:"5339", tier:"Silver +" },
+  { name:"GTB Technologies", num:"5535", tier:"Silver +" },
+  { name:"Gurucul", num:"4912", tier:"Silver +" },
+  { name:"Halcyon", num:"4915", tier:"Silver +" },
+  { name:"Hexnode", num:"5735", tier:"Silver +" },
+  { name:"HID Global", num:"5311", tier:"Silver +" },
+  { name:"Intel 471", num:"5723", tier:"Silver +" },
+  { name:"Intezer", num:"5524", tier:"Silver +" },
+  { name:"Invicti Security", num:"3267", tier:"Silver +" },
+  { name:"IPinfo", num:"2867", tier:"Silver +" },
+  { name:"Jazz", num:"5118", tier:"Silver +" },
+  { name:"LastPass", num:"5112", tier:"Silver +" },
+  { name:"Mend.io", num:"5347", tier:"Silver +" },
+  { name:"Menlo Security", num:"4702", tier:"Silver +" },
+  { name:"Mint Security", num:"4708", tier:"Silver +" },
+  { name:"Native", num:"5338", tier:"Silver +" },
+  { name:"Nebulock", num:"5312", tier:"Silver +" },
+  { name:"Nucleus Security", num:"5533", tier:"Silver +" },
+  { name:"OpenAI", num:"2967", tier:"Silver +" },
+  { name:"Orca Security", num:"5115", tier:"Silver +" },
+  { name:"OX Security", num:"5117", tier:"Silver +" },
+  { name:"PlexTrac", num:"5344", tier:"Silver +" },
+  { name:"PortSwigger", num:"5342", tier:"Silver +" },
+  { name:"PrimeSec Inc.", num:"5530", tier:"Silver +" },
+  { name:"RedSeal", num:"5529", tier:"Silver +" },
+  { name:"Smallstep", num:"5111", tier:"Silver +" },
+  { name:"SOCRadar", num:"5726", tier:"Silver +" },
+  { name:"Sygnia", num:"5348", tier:"Silver +" },
+  { name:"T-Mobile", num:"3167", tier:"Silver +" },
+  { name:"Teleport", num:"5114", tier:"Silver +" },
+  { name:"Thales", num:"5523", tier:"Silver +" },
+  { name:"Thinkst Canary", num:"2767", tier:"Silver +" },
+  { name:"ThreatAware", num:"5511", tier:"Silver +" },
+  { name:"Truffle Security Co.", num:"5727", tier:"Silver +" },
+  { name:"U.S. Department of Defense", num:"1967", tier:"Silver +" },
+  { name:"VIAVI Solutions", num:"5733", tier:"Silver +" },
+  { name:"Wirespeed", num:"4700", tier:"Silver +" },
+  { name:"Yubico", num:"5333", tier:"Silver +" },
+  { name:"Zafran Security", num:"5520", tier:"Silver +" },
+
+  { name:"BlackCloak", num:"5926", tier:"Silver" },
+  { name:"Cyble", num:"6032", tier:"Silver" },
+  { name:"Salt Security", num:"5938", tier:"Silver" },
+  { name:"Abstract Security", num:"5918", tier:"Silver" },
+  { name:"Agen.co", num:"5936", tier:"Silver" },
+  { name:"Aryon", num:"5539", tier:"Silver" },
+  { name:"Binalyze", num:"5932", tier:"Silver" },
+  { name:"Binarly", num:"5939", tier:"Silver" },
+  { name:"Binary Defense Systems", num:"6017", tier:"Silver" },
+  { name:"BreachLock", num:"5930", tier:"Silver" },
+  { name:"Brinqa", num:"6030", tier:"Silver" },
+  { name:"CertiNext", num:"5647", tier:"Silver" },
+  { name:"CLEAR", num:"5544", tier:"Silver" },
+  { name:"DataBahn", num:"5923", tier:"Silver" },
+  { name:"DeleteMe", num:"5638", tier:"Silver" },
+  { name:"EC-Council", num:"5739", tier:"Silver" },
+  { name:"Endace", num:"2370", tier:"Silver" },
+  { name:"eShard", num:"5645", tier:"Silver" },
+  { name:"Flint AI", num:"6027", tier:"Silver" },
+  { name:"Forward", num:"5929", tier:"Silver" },
+  { name:"FusionAuth", num:"5642", tier:"Silver" },
+  { name:"GitGuardian", num:"1970", tier:"Silver" },
+  { name:"Gravwell", num:"6033", tier:"Silver" },
+  { name:"Hadrian", num:"2570", tier:"Silver" },
+  { name:"HashiCorp", num:"2770", tier:"Silver" },
+  { name:"Hoxhunt", num:"5927", tier:"Silver" },
+  { name:"Infisical", num:"2870", tier:"Silver" },
+  { name:"LimaCharlie", num:"5917", tier:"Silver" },
+  { name:"Lucid Software", num:"5842", tier:"Silver" },
+  { name:"Material Security", num:"6021", tier:"Silver" },
+  { name:"Mesh Security", num:"2670", tier:"Silver" },
+  { name:"Mimic", num:"5841", tier:"Silver" },
+  { name:"NetRise", num:"5547", tier:"Silver" },
+  { name:"NinjaOne", num:"5738", tier:"Silver" },
+  { name:"NowSecure", num:"5545", tier:"Silver" },
+  { name:"One Identity", num:"5648", tier:"Silver" },
+  { name:"OpenVPN", num:"6020", tier:"Silver" },
+  { name:"Prescient Security", num:"6024", tier:"Silver" },
+  { name:"Qodo", num:"7606", tier:"Silver" },
+  { name:"Raxis", num:"6018", tier:"Silver" },
+  { name:"ReversingLabs", num:"5644", tier:"Silver" },
+  { name:"SailPoint Technologies", num:"5639", tier:"Silver" },
+  { name:"Sendmarc", num:"5748", tier:"Silver" },
+  { name:"Socify by T", num:"2470", tier:"Silver" },
+  { name:"Stellar Cyber", num:"5542", tier:"Silver" },
+  { name:"Strike", num:"5924", tier:"Silver" },
+  { name:"Sumo Logic", num:"5641", tier:"Silver" },
+  { name:"Tailscale", num:"5408", tier:"Silver" },
+  { name:"Trinity Cyber", num:"5935", tier:"Silver" },
+  { name:"TrojAI", num:"5548", tier:"Silver" },
+  { name:"Trustmi", num:"5839", tier:"Silver" },
+  { name:"Turbot", num:"5742", tier:"Silver" },
+  { name:"TuxCare", num:"6023", tier:"Silver" },
+  { name:"TXOne Networks", num:"5541", tier:"Silver" },
+  { name:"Unixi", num:"5921", tier:"Silver" },
+  { name:"UpGuard", num:"5933", tier:"Silver" },
+  { name:"VMRay Inc", num:"7506", tier:"Silver" },
+  { name:"VulnCheck", num:"5920", tier:"Silver" },
+  { name:"WITNESS AI", num:"5838", tier:"Silver" },
+  { name:"wolfSSL", num:"5538", tier:"Silver" },
+
+  { name:"ActiveState", num:"7706", tier:"Exhibitor" },
+  { name:"Cloaked", num:"6029", tier:"Exhibitor" },
+  { name:"Feroot Security", num:"6026", tier:"Exhibitor" },
+  { name:"inoQlate", num:"6036", tier:"Exhibitor" },
+  { name:"Seceon", num:"7705", tier:"Exhibitor" },
+  { name:"Seezo", num:"2070", tier:"Exhibitor" },
+  { name:"Segura", num:"6039", tier:"Exhibitor" },
+  { name:"Spur Intelligence", num:"7805", tier:"Exhibitor" },
+  { name:"TierPoint", num:"3370", tier:"Exhibitor" },
+  { name:"Virtru Corporation", num:"3470", tier:"Exhibitor" },
+  { name:"Xage Security", num:"7806", tier:"Exhibitor" },
+  { name:"Xiid Corporation", num:"7505", tier:"Exhibitor" },
+  { name:"Zywave", num:"6035", tier:"Exhibitor" },
+
+  { name:"Agentic Fabriq", num:"5912", tier:"Startup City" },
+  { name:"ALT Security", num:"5715", tier:"Startup City" },
+  { name:"Artiphishell", num:"5904", tier:"Startup City" },
+  { name:"Atsign", num:"5901", tier:"Startup City" },
+  { name:"Attaxion", num:"5709", tier:"Startup City" },
+  { name:"Aurascape", num:"6016", tier:"Startup City" },
+  { name:"Backline AI", num:"6015", tier:"Startup City" },
+  { name:"Bloom Security", num:"5805", tier:"Startup City" },
+  { name:"Booli", num:"6216", tier:"Startup City" },
+  { name:"Breeze Security", num:"5814", tier:"Startup City" },
+  { name:"Business Unit Creative SRL", num:"5708", tier:"Startup City" },
+  { name:"Capsule Security", num:"5806", tier:"Startup City" },
+  { name:"Chainloop", num:"5810", tier:"Startup City" },
+  { name:"CipherData", num:"5815", tier:"Startup City" },
+  { name:"Clearly AI", num:"5909", tier:"Startup City" },
+  { name:"CodeWall", num:"6113", tier:"Startup City" },
+  { name:"Conceal", num:"5915", tier:"Startup City" },
+  { name:"ControlMonkey", num:"6013", tier:"Startup City" },
+  { name:"Cyata", num:"5710", tier:"Startup City" },
+  { name:"Cytix", num:"6212", tier:"Startup City" },
+  { name:"Dam Secure", num:"6313", tier:"Startup City" },
+  { name:"Deception Check", num:"5801", tier:"Startup City" },
+  { name:"DeepKeep", num:"5706", tier:"Startup City" },
+  { name:"DefendLab", num:"6213", tier:"Startup City" },
+  { name:"DevArmor", num:"5808", tier:"Startup City" },
+  { name:"DYNANIC", num:"6215", tier:"Startup City" },
+  { name:"Fable Security", num:"6011", tier:"Startup City" },
+  { name:"Fencer", num:"5902", tier:"Startup City" },
+  { name:"FireTail", num:"5908", tier:"Startup City" },
+  { name:"Fortaegis", num:"5907", tier:"Startup City" },
+  { name:"Gecko Security", num:"5713", tier:"Startup City" },
+  { name:"Geordie", num:"5903", tier:"Startup City" },
+  { name:"GetReal Security", num:"5809", tier:"Startup City" },
+  { name:"GhostEye", num:"6315", tier:"Startup City" },
+  { name:"Heeler", num:"5816", tier:"Startup City" },
+  { name:"Introw", num:"6012", tier:"Startup City" },
+  { name:"Keystrike", num:"5811", tier:"Startup City" },
+  { name:"knocknoc.io", num:"5712", tier:"Startup City" },
+  { name:"Mallory", num:"5803", tier:"Startup City" },
+  { name:"Memcyco Inc", num:"5906", tier:"Startup City" },
+  { name:"MokN", num:"6316", tier:"Startup City" },
+  { name:"Nokod Security", num:"5707", tier:"Startup City" },
+  { name:"Octopwn", num:"6312", tier:"Startup City" },
+  { name:"Offroad", num:"6114", tier:"Startup City" },
+  { name:"Opnova", num:"5802", tier:"Startup City" },
+  { name:"Parameter", num:"5701", tier:"Startup City" },
+  { name:"Perpetual Systems", num:"6111", tier:"Startup City" },
+  { name:"Phoenix Security", num:"5702", tier:"Startup City" },
+  { name:"Pillar Security", num:"5711", tier:"Startup City" },
+  { name:"Plainsea", num:"5916", tier:"Startup City" },
+  { name:"Port0", num:"5714", tier:"Startup City" },
+  { name:"Prowler", num:"5913", tier:"Startup City" },
+  { name:"PsyberCog Labs", num:"5705", tier:"Startup City" },
+  { name:"RapidFort", num:"5704", tier:"Startup City" },
+  { name:"Ray Security", num:"5812", tier:"Startup City" },
+  { name:"Right-Hand Cybersecurity", num:"6314", tier:"Startup City" },
+  { name:"Row Zero", num:"6116", tier:"Startup City" },
+  { name:"Sahl", num:"5804", tier:"Startup City" },
+  { name:"Sandfly Security", num:"6014", tier:"Startup City" },
+  { name:"SubImage", num:"6311", tier:"Startup City" },
+  { name:"Surface Security", num:"5716", tier:"Startup City" },
+  { name:"Tidal Cyber", num:"5910", tier:"Startup City" },
+  { name:"Tonic Security", num:"6211", tier:"Startup City" },
+  { name:"Tracebit", num:"5911", tier:"Startup City" },
+  { name:"VanishID", num:"5813", tier:"Startup City" },
+  { name:"Vetric", num:"6112", tier:"Startup City" },
+  { name:"Votal AI", num:"5703", tier:"Startup City" },
+  { name:"Vyper Security", num:"6214", tier:"Startup City" },
+  { name:"Willow", num:"5905", tier:"Startup City" },
+  { name:"ZEST Security", num:"5914", tier:"Startup City" },
+
+  { name:"AISY", num:"6204", tier:"Launch Pad" },
+  { name:"APX Labs", num:"6203", tier:"Launch Pad" },
+  { name:"Autonomo", num:"6004", tier:"Launch Pad" },
+  { name:"Blast Security", num:"6201", tier:"Launch Pad" },
+  { name:"Certiv", num:"6102", tier:"Launch Pad" },
+  { name:"Crash Override", num:"6205", tier:"Launch Pad" },
+  { name:"Dawnguard", num:"6005", tier:"Launch Pad" },
+  { name:"Eve Security", num:"6202", tier:"Launch Pad" },
+  { name:"Honeycake", num:"6101", tier:"Launch Pad" },
+  { name:"InvisiRisk", num:"6000", tier:"Launch Pad" },
+  { name:"Mars Security", num:"6002", tier:"Launch Pad" },
+  { name:"PuppyGraph", num:"6105", tier:"Launch Pad" },
+  { name:"Sekant Security", num:"6003", tier:"Launch Pad" },
+  { name:"SmishAlert", num:"6100", tier:"Launch Pad" },
+  { name:"ThreatBreaker", num:"6001", tier:"Launch Pad" },
+  { name:"Validin", num:"6200", tier:"Launch Pad" },
+  { name:"Verno Labs", num:"6103", tier:"Launch Pad" },
+  { name:"Zerac", num:"6300", tier:"Launch Pad" },
+
+  { name:"0din by Mozilla", num:"5205", tier:"AI Zone" },
+  { name:"Acalvio Technologies", num:"8606", tier:"AI Zone" },
+  { name:"Akto", num:"8508", tier:"AI Zone" },
+  { name:"Alice", num:"8506", tier:"AI Zone" },
+  { name:"Anomali", num:"5102", tier:"AI Zone" },
+  { name:"Astrix Security", num:"5109", tier:"AI Zone" },
+  { name:"Backslash Security", num:"4909", tier:"AI Zone" },
+  { name:"Bifrost (by Maxim AI)", num:"5103", tier:"AI Zone" },
+  { name:"Bishop Fox", num:"5200", tier:"AI Zone" },
+  { name:"Bolster AI", num:"4900", tier:"AI Zone" },
+  { name:"Cantina", num:"5003", tier:"AI Zone" },
+  { name:"Casco", num:"5300", tier:"AI Zone" },
+  { name:"Cobalt", num:"4903", tier:"AI Zone" },
+  { name:"Corridor", num:"5206", tier:"AI Zone" },
+  { name:"CybrHawk", num:"5409", tier:"AI Zone" },
+  { name:"Databricks", num:"5106", tier:"AI Zone" },
+  { name:"Digital.ai", num:"8008", tier:"AI Zone" },
+  { name:"Druva", num:"5105", tier:"AI Zone" },
+  { name:"GitLab", num:"5009", tier:"AI Zone" },
+  { name:"Gradient Technologies", num:"8205", tier:"AI Zone" },
+  { name:"Gray Swan", num:"5407", tier:"AI Zone" },
+  { name:"HackNotice", num:"5008", tier:"AI Zone" },
+  { name:"Harmonic Security", num:"5209", tier:"AI Zone" },
+  { name:"HiddenLayer", num:"5607", tier:"AI Zone" },
+  { name:"HPE", num:"4905", tier:"AI Zone" },
+  { name:"Hush Security", num:"5306", tier:"AI Zone" },
+  { name:"Impart", num:"8108", tier:"AI Zone" },
+  { name:"Insight", num:"8607", tier:"AI Zone" },
+  { name:"Intercast Staffing", num:"8605", tier:"AI Zone" },
+  { name:"IronCircle", num:"5600", tier:"AI Zone" },
+  { name:"Magnet Forensics", num:"8507", tier:"AI Zone" },
+  { name:"Magnitude", num:"7906", tier:"AI Zone" },
+  { name:"Manifold Security", num:"5400", tier:"AI Zone" },
+  { name:"Mindgard", num:"5000", tier:"AI Zone" },
+  { name:"Mirror Security", num:"5005", tier:"AI Zone" },
+  { name:"Mondoo", num:"5100", tier:"AI Zone" },
+  { name:"NeuralTrust", num:"8106", tier:"AI Zone" },
+  { name:"Openlayer", num:"8608", tier:"AI Zone" },
+  { name:"Orryx AI", num:"5307", tier:"AI Zone" },
+  { name:"Penlink", num:"4906", tier:"AI Zone" },
+  { name:"ProjectDiscovery", num:"5108", tier:"AI Zone" },
+  { name:"Proofpoint", num:"5508", tier:"AI Zone" },
+  { name:"Relyance Inc", num:"4902", tier:"AI Zone" },
+  { name:"SecurEnds", num:"8006", tier:"AI Zone" },
+  { name:"Silent Push", num:"8105", tier:"AI Zone" },
+  { name:"Snowflake", num:"8206", tier:"AI Zone" },
+  { name:"SOVEREIGN AI by ARMOR", num:"8308", tier:"AI Zone" },
+  { name:"StackHawk", num:"5606", tier:"AI Zone" },
+  { name:"Steg.AI", num:"5308", tier:"AI Zone" },
+  { name:"Threat Point", num:"7905", tier:"AI Zone" },
+  { name:"Upstream Security", num:"5208", tier:"AI Zone" },
+  { name:"Verax AI", num:"8208", tier:"AI Zone" },
+  { name:"Veria Labs", num:"8408", tier:"AI Zone" },
+  { name:"VioletX", num:"5309", tier:"AI Zone" },
+  { name:"Wider Security", num:"5406", tier:"AI Zone" },
+  { name:"ZeroPath", num:"7908", tier:"AI Zone" },
+
+  { name:"Splunk (a Cisco company)", num:"—", tier:"Lounges" },
+  { name:"Abnormal AI", num:"Bayside Lobby", tier:"Lounges" },
+  { name:"Artemis Security", num:"Starbucks Lobby", tier:"Lounges" },
+  { name:"Crogl", num:"Escalator Lobby", tier:"Lounges" },
+  { name:"runZero", num:"Shark Reef Hallway", tier:"Lounges" },
+
+  { name:"Coalfire", num:"KUMI, Mandalay Bay", tier:"Cyber District" },
+  { name:"Decibel", num:"Libertine Social", tier:"Cyber District" },
+  { name:"Endor Labs", num:"Libertine Social", tier:"Cyber District" },
+  { name:"Fig Security", num:"—", tier:"Cyber District" },
+  { name:"GuidePoint Security", num:"Rhythm & Riffs", tier:"Cyber District" },
+  { name:"Palo Alto Networks", num:"Azure", tier:"Cyber District" },
+  { name:"Silverfort", num:"Stripsteak, Mandalay Bay", tier:"Cyber District" },
+  { name:"SpecterOps", num:"Cove, Mandalay Bay", tier:"Cyber District" },
+  { name:"Tanium", num:"Penthouse Lounge", tier:"Cyber District" },
+
+  { name:"Breaking Barriers", num:"—", tier:"Association" },
+  { name:"Electronic Frontier Foundation", num:"5650", tier:"Association" },
+  { name:"ISC2", num:"5750", tier:"Association" },
+  { name:"ISSA International", num:"5850", tier:"Association" },
+  { name:"National Cybersecurity Alliance", num:"5848", tier:"Association" },
+  { name:"Taylor & Francis", num:"8603", tier:"Association" },
+  { name:"The Ginger Hacker Initiative", num:"5551", tier:"Association" },
+  { name:"Women in CyberSecurity (WiCyS)", num:"5550", tier:"Association" },
+  { name:"Women In Security and Privacy", num:"5851", tier:"Association" },
+  { name:"Women's Society of Cyberjutsu", num:"5651", tier:"Association" },
+
+  { name:"CyberRisk Alliance", num:"—", tier:"Media" },
+  { name:"ISMG", num:"—", tier:"Media" },
+  { name:"theCUBE", num:"—", tier:"Media" }
+];
+
+/* ========== STATE ========== */
+let state = { daily:{}, oneoff:{}, notes:{}, rating:{}, eventDone:{}, booths:{}, boothFilter:"All", collapsed:{}, expanded:{} };
+const STORAGE_KEY = "bluehat-lens-v1";
+
+async function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ state = JSON.parse(raw); }
+  }catch(e){ /* first run */ }
+  if(!state.booths || Object.keys(state.booths).length === 0){
+    state.booths = {};
+    BOOTH_SEED.forEach((b,i)=>{
+      state.booths['seed-'+i] = { name:b.name, num:b.num, tier:b.tier, photo:false, swag:false, collateral:false };
+    });
+  }
+  if(!state.boothFilter) state.boothFilter = "All";
+  if(!state.notes) state.notes = {};
+  if(!state.rating) state.rating = {};
+  if(!state.eventDone) state.eventDone = {};
+  if(!state.collapsed) state.collapsed = {};
+  if(!state.expanded) state.expanded = {};
+  render();
+}
+
+let saveTimer = null;
+async function saveState(showNote){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if(showNote !== false) showToast();
+  }catch(e){ console.error("storage error", e); }
+}
+function debouncedSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>saveState(false), 500);
+}
+
+function showToast(){
+  const t = document.getElementById('toast');
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>{ t.style.display = 'none'; }, 1100);
+}
+
+/* ========== VIEW SWITCH ========== */
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.nav-btn[data-view="${name}"]`).classList.add('active');
+}
+
+function toggleCard(id){
+  state.collapsed[id] = !state.collapsed[id];
+  saveState(false);
+  render();
+}
+
+function priorityTag(p){
+  const label = p==="high"?"High":p==="medium"?"Medium":"Low";
+  return `<span class="tag ${p}">${label}</span>`;
+}
+
+/* ========== SHARED ENTITY RENDERER (clients + events) ========== */
+function renderEntity(entity, prefix){
+  const cid = prefix+'-'+entity.id;
+  const collapsed = state.collapsed[cid] ? 'collapsed' : '';
+  let doneCount=0, totalCount=0;
+
+  let dailyHtml = '';
+  if(entity.daily){
+    DAILY_TEMPLATE.forEach((tpl, ti)=>{
+      const rowId = `daily-${entity.id}-${ti}`;
+      if(!state.daily[rowId]) state.daily[rowId] = [false,false,false];
+      totalCount += 3;
+      doneCount += state.daily[rowId].filter(Boolean).length;
+      const pills = DAILY_DAYS.map((d,di)=>{
+        const on = state.daily[rowId][di];
+        return `<span class="daypill ${on?'on':''}" onclick="event.stopPropagation();toggleDaily('${rowId}', ${di})">${d}</span>`;
+      }).join('');
+      dailyHtml += `
+        <div class="item-row">
+          <div class="item-text-wrap" style="width:100%;">
+            <div class="item-text">${tpl.text}</div>
+            <div class="item-tags">${priorityTag(tpl.priority)}<span class="tag day">Recurring</span></div>
+            <div class="daypills">${pills}</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  let itemsHtml = '';
+  entity.items.forEach(it=>{
+    if(state.oneoff[it.id] === undefined) state.oneoff[it.id] = false;
+    totalCount += 1;
+    if(state.oneoff[it.id]) doneCount += 1;
+    const on = state.oneoff[it.id];
+    itemsHtml += `
+      <div class="item-row">
+        <div class="chk ${on?'on':''}" onclick="event.stopPropagation();toggleOneoff('${it.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0A0D14" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div class="item-text-wrap">
+          <div class="item-text ${on?'done':''}">${it.text}</div>
+          <div class="item-tags">
+            ${priorityTag(it.priority)}
+            <span class="tag day">${it.day}</span>
+            ${it.confirm ? '<span class="tag confirm">⚠ confirm</span>' : ''}
+          </div>
+        </div>
+      </div>`;
+  });
+
+  const peopleHtml = entity.people && entity.people.length ? `
+    <div class="sub-heading">Who's there</div>
+    <div class="people-list">${entity.people.map(p=>`<span class="people-chip">${p}</span>`).join('')}</div>
+  ` : '';
+
+  const datesHtml = entity.dates && entity.dates.length ? `
+    <div class="sub-heading">Key dates</div>
+    <div class="dates-list">${entity.dates.map(d=>`<div class="date-row"><span class="dot"></span>${d}</div>`).join('')}</div>
+  ` : '';
+
+  const notesVal = state.notes[entity.id] || '';
+  const ratingVal = state.rating[entity.id] || '';
+  const ratingHtml = RATINGS.map(r=>`
+    <div class="rating-chip ${ratingVal===r.key?'on':''}" onclick="event.stopPropagation();setRating('${entity.id}','${r.key}')">
+      <span>${r.emoji}</span><span class="lbl">${r.label}</span>
+    </div>
+  `).join('');
+
+  const pct = totalCount ? Math.round((doneCount/totalCount)*100) : 0;
+  const tagHtml = entity.tag === 'backup' ? '<span class="entity-tag tag-backup">🔁 backup</span>'
+                : entity.tag === 'ours' ? '<span class="entity-tag tag-ours">✦ our event</span>' : '';
+  const whenLine = entity.when ? `<div class="entity-loc">${entity.loc}${entity.loc && entity.when ? ' · ' : ''}${entity.when||''}</div>` : `<div class="entity-loc">${entity.loc}</div>`;
+
+  return `
+    <div class="entity-card" id="card-${cid}">
+      <div class="entity-head" onclick="toggleCard('${cid}')">
+        <div class="entity-head-left">
+          <span class="entity-dot" style="background:${entity.color}; color:${entity.color};"></span>
+          <div>
+            <div class="entity-name">${entity.name}</div>
+            ${whenLine}
+            ${tagHtml}
+          </div>
+        </div>
+        <div class="entity-progress">${doneCount}/${totalCount}<br>${pct}%</div>
+      </div>
+      <div class="entity-body ${collapsed}" id="body-${cid}">
+        ${datesHtml}
+        ${peopleHtml}
+        <div class="sub-heading">Shot list</div>
+        ${dailyHtml}${itemsHtml}
+        <div class="sub-heading">First thoughts</div>
+        <div class="rating-row">${ratingHtml}</div>
+        <div class="sub-heading">Notes</div>
+        <textarea class="notes" placeholder="Anything worth remembering..." oninput="setNote('${entity.id}', this.value)">${notesVal}</textarea>
+      </div>
+    </div>
+  `;
+}
+
+function renderClientCards(){
+  document.getElementById('clientCards').innerHTML = CLIENTS.map(c=>renderEntity(c,'client')).join('');
+}
+function renderEventCards(){
+  document.getElementById('eventCards').innerHTML = EVENTS.map(e=>renderEntity(e,'event')).join('');
+}
+
+function toggleDaily(rowId, dayIdx){
+  state.daily[rowId][dayIdx] = !state.daily[rowId][dayIdx];
+  saveState();
+  render();
+}
+function toggleOneoff(id){
+  state.oneoff[id] = !state.oneoff[id];
+  saveState();
+  render();
+}
+function setRating(id, key){
+  state.rating[id] = (state.rating[id] === key) ? '' : key;
+  saveState();
+  render();
+}
+function setNote(id, val){
+  state.notes[id] = val;
+  debouncedSave();
+}
+
+/* ========== BOOTHS ========== */
+function renderBoothFilter(){
+  const tiers = ["All","Titanium","Diamond","Platinum Plus","Platinum","Gold","Silver +","Silver","Exhibitor","Startup City","Launch Pad","AI Zone","Cyber District","Lounges","Association","Media","Other"];
+  const container = document.getElementById('boothFilter');
+  container.innerHTML = tiers.map(t=>`<div class="filter-chip ${state.boothFilter===t?'active':''}" onclick="setBoothFilter('${t}')">${t}</div>`).join('');
+}
+function setBoothFilter(tier){
+  state.boothFilter = tier;
+  saveState(false);
+  render();
+}
+function renderBooths(){
+  const container = document.getElementById('boothList');
+  let html = '';
+  const filter = state.boothFilter || "All";
+  Object.keys(state.booths).forEach(id=>{
+    const b = state.booths[id];
+    const tier = b.tier || "Other";
+    if(filter !== "All" && tier !== filter) return;
+    const showLoc = b.num && isNaN(parseInt(b.num)) && b.num !== "—";
+    const expanded = !!state.expanded[id];
+    const ratingVal = state.rating[id] || '';
+    const notesVal = state.notes[id] || '';
+    const ratingHtml = RATINGS.map(r=>`
+      <div class="rating-chip ${ratingVal===r.key?'on':''}" onclick="setRating('${id}','${r.key}')">
+        <span>${r.emoji}</span><span class="lbl">${r.label}</span>
+      </div>
+    `).join('');
+    html += `
+      <div class="booth-row">
+        <div class="booth-top">
+          <div class="booth-name">${b.name}</div>
+          <div class="booth-num">${showLoc ? '' : '#'+b.num}</div>
+        </div>
+        ${showLoc ? `<div class="booth-loc">📍 ${b.num}</div>` : ''}
+        <div class="booth-toggles">
+          <div class="btoggle ${b.photo?'on':''}" onclick="toggleBooth('${id}','photo')">📷 Photo</div>
+          <div class="btoggle ${b.swag?'on':''}" onclick="toggleBooth('${id}','swag')">🎁 Swag</div>
+          <div class="btoggle ${b.collateral?'on':''}" onclick="toggleBooth('${id}','collateral')">📄 Collateral</div>
+        </div>
+        <div class="booth-more-toggle" onclick="toggleBoothExtra('${id}')">${expanded ? '− Hide rating & note' : '+ Rate & note'}</div>
+        ${expanded ? `
+          <div class="booth-extra">
+            <div class="rating-row">${ratingHtml}</div>
+            <textarea class="notes" placeholder="Anything worth remembering..." oninput="setNote('${id}', this.value)">${notesVal}</textarea>
+          </div>
+        ` : ''}
+      </div>`;
+  });
+  container.innerHTML = html || `<p style="color:var(--muted); font-size:13px;">No booths in this filter yet.</p>`;
+}
+function toggleBoothExtra(id){
+  state.expanded[id] = !state.expanded[id];
+  saveState(false);
+  render();
+}
+function toggleBooth(id, field){
+  state.booths[id][field] = !state.booths[id][field];
+  saveState();
+  render();
+}
+function addBooth(){
+  const nameInput = document.getElementById('newBoothName');
+  const numInput = document.getElementById('newBoothNum');
+  const name = nameInput.value.trim();
+  const num = numInput.value.trim() || '—';
+  if(!name) return;
+  const id = 'booth-' + Date.now();
+  state.booths[id] = { name, num, tier:"Other", photo:false, swag:false, collateral:false };
+  nameInput.value = ''; numInput.value = '';
+  saveState();
+  render();
+}
+
+/* ========== OVERALL PROGRESS + COUNTDOWN ========== */
+function renderProgress(){
+  let done=0, total=0;
+
+  CLIENTS.forEach(c=>{
+    if(c.daily){
+      DAILY_TEMPLATE.forEach((tpl,ti)=>{
+        const rowId = `daily-${c.id}-${ti}`;
+        const arr = state.daily[rowId] || [false,false,false];
+        total += 3; done += arr.filter(Boolean).length;
+      });
+    }
+    c.items.forEach(it=>{ total+=1; if(state.oneoff[it.id]) done+=1; });
+  });
+  EVENTS.forEach(e=>{
+    e.items.forEach(it=>{ total+=1; if(state.oneoff[it.id]) done+=1; });
+  });
+  Object.keys(state.booths).forEach(id=>{
+    const b = state.booths[id];
+    total += 3; done += (b.photo?1:0)+(b.swag?1:0)+(b.collateral?1:0);
+  });
+
+  const pct = total ? Math.round((done/total)*100) : 0;
+  const circumference = 163;
+  const offset = circumference - (circumference*pct/100);
+  document.getElementById('ringFg').setAttribute('stroke-dashoffset', offset);
+  document.getElementById('ringTxt').textContent = pct+'%';
+  document.getElementById('doneCount').textContent = done;
+  document.getElementById('totalCount').textContent = total;
+}
+
+function renderCountdown(){
+  const now = new Date();
+  const expoOpen = new Date('2026-08-04T16:00:00');
+  const expoClose = new Date('2026-08-06T16:00:00');
+  const el = document.getElementById('countdown');
+  if(now < expoOpen){
+    const days = Math.ceil((expoOpen - now)/(1000*60*60*24));
+    el.textContent = `${days}d until expo floor`;
+  } else if(now >= expoOpen && now <= expoClose){
+    el.textContent = `🔴 Expo floor open`;
+  } else {
+    el.textContent = `Show wrapped`;
+  }
+}
+
+/* ========== MASTER RENDER ========== */
+function render(){
+  renderClientCards();
+  renderEventCards();
+  renderBoothFilter();
+  renderBooths();
+  renderProgress();
+  renderCountdown();
+}
+
+loadState();
+</script>
+</body>
+</html>
