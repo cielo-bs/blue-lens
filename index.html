@@ -230,6 +230,24 @@
     background:var(--lime); color:#0A0D14; border:none; border-radius:12px;
     padding:11px 18px; font-weight:700; font-size:13.5px; cursor:pointer; font-family:'Montserrat',sans-serif;
   }
+  .search-wrap{ position:relative; margin-bottom:14px; }
+  .search-wrap .search-icon{
+    position:absolute; left:13px; top:50%; transform:translateY(-50%);
+    font-size:14px; color:var(--muted2); pointer-events:none;
+  }
+  .search-input{
+    width:100%; background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    padding:11px 14px 11px 36px; color:var(--text); font-size:13.5px; font-family:'Inter',sans-serif;
+  }
+  .search-input::placeholder{ color:var(--muted2); }
+  .search-clear{
+    position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    font-size:12px; color:var(--muted); background:rgba(255,255,255,0.06);
+    border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; display:none;
+  }
+  .search-clear.show{ display:flex; }
+  .search-count{ font-size:11.5px; color:var(--muted2); margin:-6px 0 12px; }
   .booth-filter{
     display:flex; gap:8px; margin-bottom:14px; overflow-x:auto; padding-bottom:2px;
   }
@@ -311,6 +329,12 @@
         <input type="text" id="newBoothNum" placeholder="#" style="max-width:60px;">
         <button class="add-btn" onclick="addBooth()">+</button>
       </div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" id="boothSearch" placeholder="Search companies or booth #..." oninput="setBoothSearch(this.value)">
+        <span class="search-clear" id="boothSearchClear" onclick="clearBoothSearch()">✕</span>
+      </div>
+      <div id="searchCount" class="search-count" style="display:none;"></div>
       <div class="booth-filter" id="boothFilter"></div>
       <div id="boothList"></div>
     </div>
@@ -942,6 +966,7 @@ const BOOTH_SEED = [
 
 /* ========== STATE ========== */
 let state = { daily:{}, oneoff:{}, notes:{}, rating:{}, eventDone:{}, booths:{}, boothFilter:"All", collapsed:{}, expanded:{} };
+let boothSearchQuery = ""; // not persisted — resets on reload, kept out of localStorage on purpose
 const STORAGE_KEY = "bluehat-lens-v1";
 
 async function loadState(){
@@ -1140,14 +1165,40 @@ function setBoothFilter(tier){
   saveState(false);
   render();
 }
+
+/* Company/booth-number search — client-side only, doesn't touch localStorage or the tier filter */
+function setBoothSearch(val){
+  boothSearchQuery = (val || "").trim().toLowerCase();
+  const clearBtn = document.getElementById('boothSearchClear');
+  if(clearBtn) clearBtn.classList.toggle('show', boothSearchQuery.length > 0);
+  renderBooths();
+}
+function clearBoothSearch(){
+  boothSearchQuery = "";
+  const input = document.getElementById('boothSearch');
+  if(input) input.value = "";
+  document.getElementById('boothSearchClear').classList.remove('show');
+  renderBooths();
+}
+
 function renderBooths(){
   const container = document.getElementById('boothList');
+  const countEl = document.getElementById('searchCount');
   let html = '';
   const filter = state.boothFilter || "All";
-  Object.keys(state.booths).forEach(id=>{
+  let shown = 0;
+  const allIds = Object.keys(state.booths);
+
+  allIds.forEach(id=>{
     const b = state.booths[id];
     const tier = b.tier || "Other";
     if(filter !== "All" && tier !== filter) return;
+    if(boothSearchQuery){
+      const nameMatch = (b.name || "").toLowerCase().includes(boothSearchQuery);
+      const numMatch = (b.num || "").toLowerCase().includes(boothSearchQuery);
+      if(!nameMatch && !numMatch) return;
+    }
+    shown++;
     const showLoc = b.num && isNaN(parseInt(b.num)) && b.num !== "—";
     const expanded = !!state.expanded[id];
     const ratingVal = state.rating[id] || '';
@@ -1178,7 +1229,15 @@ function renderBooths(){
         ` : ''}
       </div>`;
   });
-  container.innerHTML = html || `<p style="color:var(--muted); font-size:13px;">No booths in this filter yet.</p>`;
+
+  if(boothSearchQuery){
+    countEl.style.display = 'block';
+    countEl.textContent = `${shown} match${shown===1?'':'es'} for "${boothSearchQuery}"`;
+  } else {
+    countEl.style.display = 'none';
+  }
+
+  container.innerHTML = html || `<p style="color:var(--muted); font-size:13px;">No booths match${boothSearchQuery ? ' your search' : ' this filter yet'}.</p>`;
 }
 function toggleBoothExtra(id){
   state.expanded[id] = !state.expanded[id];
